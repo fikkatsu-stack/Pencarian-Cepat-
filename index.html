@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flash Search - Pencarian Promo & Knowledge</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Mengaktifkan Dark Mode via class
+            theme: {
+                extend: {
+                    colors: {
+                        blibliBlue: '#008de1', // Biru khas Blibli
+                        blibliRed: '#ff5000',  // Oranye/Merah khas Promo
+                        blibliBg: '#f4f7f9'    // Abu-abu sangat muda untuk background
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Cek Mode Gelap Awal agar tidak berkedip putih -->
+    <script>
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Fuse.js for Fuzzy Search -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.6.2/fuse.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        @keyframes highlightPulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 141, 225, 0.4); border-color: #008de1; }
+            70% { box-shadow: 0 0 0 10px rgba(0, 141, 225, 0); border-color: #008de1; }
+            100% { box-shadow: 0 0 0 0 rgba(0, 141, 225, 0); }
+        }
+        .new-card-highlight {
+            animation: highlightPulse 2.5s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-blibliBg dark:bg-slate-900 text-slate-800 dark:text-slate-200 min-h-screen flex flex-col antialiased selection:bg-blibliBlue selection:text-white transition-colors duration-300">
+
+    <!-- Header / Navbar -->
+    <header class="bg-blibliBlue dark:bg-slate-950 shadow-md border-b border-transparent dark:border-slate-800 sticky top-0 z-30 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-bolt text-xl text-blibliRed"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-white tracking-tight text-base sm:text-lg">Flash Search</h1>
+                    <p class="text-[11px] text-blue-100 font-medium tracking-wide">PROMO & KNOWLEDGE BASE</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="themeToggleBtn" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors shadow-sm cursor-pointer border border-white/10" title="Ganti Tema">
+                    <i id="themeIcon" class="fa-solid fa-moon"></i>
+                </button>
+                <button id="openModalBtn" class="bg-blibliRed hover:bg-[#e64800] active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 shadow-sm cursor-pointer border border-transparent">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">Tambah Dokumen</span>
+                    <span class="sm:hidden">Tambah</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero & Search Section -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="text-center max-w-3xl mx-auto mb-8">
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3 flex items-center justify-center gap-2">
+                Pencarian <span class="text-blibliBlue">Cepat</span>
+                <i class="fa-solid fa-bolt text-blibliRed text-3xl sm:text-4xl"></i>
+            </h2>
+            <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base leading-relaxed">
+                Temukan panduan, SOP, dan promo kilat dengan cepat dan akurat.
+            </p>
+        </div>
+
+        <div class="max-w-2xl mx-auto mb-6 relative group">
+            <div class="relative flex items-center shadow-sm hover:shadow-md transition-shadow rounded-2xl bg-white dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 focus-within:border-blibliBlue focus-within:ring-2 focus-within:ring-blibliBlue/20">
+                <span class="absolute left-5 text-blibliBlue text-lg">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Cari promo, produk, atau nama dokumen..." 
+                    class="w-full pl-12 pr-12 py-3.5 bg-transparent rounded-xl focus:outline-none text-sm sm:text-base transition-all text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 font-medium"
+                    autocomplete="off"
+                >
+                <button id="clearSearchBtn" class="absolute right-3.5 text-slate-400 hover:text-blibliRed p-1 rounded-lg hidden transition-colors cursor-pointer" title="Bersihkan Pencarian">
+                    <i class="fa-solid fa-circle-xmark text-lg"></i>
+                </button>
+            </div>
+            <!-- Indicator Typo Tolerant -->
+            <div id="typoIndicator" class="hidden items-center gap-1.5 mt-3 text-xs font-bold text-blibliRed dark:text-orange-400 bg-orange-50 dark:bg-orange-900/30 px-3 py-1.5 rounded-lg border border-orange-200 dark:border-orange-800 w-fit mx-auto transition-all shadow-sm">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Toleransi typo aktif (pencarian cerdas)</span>
+            </div>
+        </div>
+
+        <div class="relative max-w-4xl mx-auto mb-8 group">
+            <!-- Efek Gradasi (Blur) Kiri & Kanan -->
+            <div class="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-blibliBg dark:from-slate-900 to-transparent z-10 pointer-events-none"></div>
+            <div class="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-blibliBg dark:from-slate-900 to-transparent z-10 pointer-events-none"></div>
+            
+            <!-- Tombol Scroll Kiri -->
+            <button id="scrollCatLeft" class="absolute -left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white dark:bg-slate-800 shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blibliBlue dark:hover:text-blibliBlue hover:bg-blue-50 dark:hover:bg-slate-700 transition-all opacity-0 group-hover:opacity-100 hidden sm:flex cursor-pointer" title="Geser Kiri">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+            </button>
+
+            <!-- Container Kategori (Scrollable) -->
+            <div class="flex items-center gap-3 overflow-x-auto py-2 px-4 no-scrollbar scroll-smooth relative z-0 snap-x snap-mandatory" id="categoryContainer">
+                <button class="category-btn active snap-center shrink-0 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all border bg-blibliBlue text-white border-blibliBlue shadow-md shadow-blibliBlue/30" data-category="all">
+                    Semua Kategori
+                </button>
+                <button class="category-btn snap-center shrink-0 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all border bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700 hover:border-blibliBlue dark:hover:border-blibliBlue hover:text-blibliBlue dark:hover:text-blibliBlue shadow-sm" data-category="promo">
+                    <i class="fa-solid fa-ticket text-blibliRed mr-1.5"></i> Promo & Diskon
+                </button>
+                <button class="category-btn snap-center shrink-0 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all border bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700 hover:border-blibliBlue dark:hover:border-blibliBlue hover:text-blibliBlue dark:hover:text-blibliBlue shadow-sm" data-category="knowledge">
+                    <i class="fa-solid fa-book-open text-blibliBlue mr-1.5"></i> Knowledge Base
+                </button>
+                <button class="category-btn snap-center shrink-0 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all border bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700 hover:border-blibliBlue dark:hover:border-blibliBlue hover:text-blibliBlue dark:hover:text-blibliBlue shadow-sm" data-category="sop">
+                    <i class="fa-solid fa-shield-halved text-indigo-500 mr-1.5"></i> SOP & Kebijakan
+                </button>
+                <button class="category-btn snap-center shrink-0 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all border bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700 hover:border-blibliBlue dark:hover:border-blibliBlue hover:text-blibliBlue dark:hover:text-blibliBlue shadow-sm" data-category="product">
+                    <i class="fa-solid fa-box text-emerald-500 mr-1.5"></i> Produk Info
+                </button>
+            </div>
+
+            <!-- Tombol Scroll Kanan -->
+            <button id="scrollCatRight" class="absolute -right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-full bg-white dark:bg-slate-800 shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-blibliBlue dark:hover:text-blibliBlue hover:bg-blue-50 dark:hover:bg-slate-700 transition-all opacity-0 group-hover:opacity-100 hidden sm:flex cursor-pointer" title="Geser Kanan">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+        </div>
+
+        <div class="flex justify-between items-center mb-4 px-1">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Hasil Pencarian (<span id="resultCount">0</span>)
+            </h3>
+        </div>
+
+        <!-- Results Grid -->
+        <div id="resultsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Dynamic Cards Populated via JS -->
+        </div>
+
+        <!-- No Results State -->
+        <div id="noResultsMsg" class="hidden flex-col items-center justify-center py-16 px-4 text-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
+            <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-4 text-xl">
+                <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <h4 class="text-base font-bold text-slate-800 dark:text-slate-200 mb-1">Dokumen tidak ditemukan</h4>
+            <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm max-w-sm">
+                Coba gunakan kata kunci lain atau periksa ejaan kata yang Anda ketik.
+            </p>
+        </div>
+    </main>
+
+    <div class="fixed bottom-6 right-6 z-20 flex flex-col gap-3">
+        <button id="fabSubmitBtn" class="bg-blibliRed hover:bg-[#e64800] text-white p-4 rounded-full shadow-lg shadow-red-500/30 flex items-center justify-center transition-all hover:scale-105 active:scale-95" title="Tambah Dokumen Baru">
+            <i class="fa-solid fa-plus text-xl"></i>
+        </button>
+        <button id="backToTopBtn" class="bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-blibliBlue dark:text-blibliBlue p-3.5 rounded-full shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-all hover:scale-105 active:scale-95 hidden" title="Kembali ke atas">
+            <i class="fa-solid fa-arrow-up text-sm"></i>
+        </button>
+    </div>
+
+    <div id="addDocumentModal" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-900/80 z-50 hidden flex flex-col items-center justify-center p-3 backdrop-blur-xs opacity-0 transition-opacity duration-300">
+        <div id="modalContent" class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden transform scale-95 transition-transform duration-300 border border-transparent dark:border-slate-700">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/80 flex-shrink-0">
+                <h3 class="font-bold text-slate-900 dark:text-white text-base sm:text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-file-circle-plus text-blibliBlue"></i>
+                    <span>Tambah Dokumen Baru</span>
+                </h3>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div class="p-6 overflow-y-auto flex-grow space-y-4">
+                <form id="addDocumentForm" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Judul Dokumen / Promo <span class="text-red-500">*</span></label>
+                        <input type="text" id="docTitle" required placeholder="Contoh: Promo Diskon Akhir Tahun 50%" class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blibliBlue focus:border-blibliBlue transition-all">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Kategori <span class="text-red-500">*</span></label>
+                            <select id="docCategory" required class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blibliBlue focus:border-blibliBlue transition-all cursor-pointer">
+                                <option value="promo">Promo & Diskon</option>
+                                <option value="knowledge">Knowledge Base</option>
+                                <option value="sop">SOP & Kebijakan</option>
+                                <option value="product">Produk Info</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Status Dokumen</label>
+                            <select id="docStatus" class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blibliBlue focus:border-blibliBlue transition-all cursor-pointer">
+                                <option value="Aktif">Aktif / Berlaku</option>
+                                <option value="Segera">Akan Datang / Coming Soon</option>
+                                <option value="Arsip">Arsip / Berakhir</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tautan Web / Eksternal Link (Opsional)</label>
+                        <input type="url" id="docUrl" placeholder="https://..." class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blibliBlue focus:border-blibliBlue transition-all">
+                    </div>
+
+                    <!-- Upload PDF File -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Unggah Berkas PDF / Dokumen Utama</label>
+                        <div id="pdfDropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-5 text-center hover:border-blibliBlue dark:hover:border-blibliBlue hover:bg-blue-50 dark:hover:bg-slate-700/50 transition-colors bg-white dark:bg-slate-700 relative cursor-pointer group">
+                            <input type="file" id="docPdfInput" accept=".pdf,.doc,.docx,.xls,.xlsx" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                            <div id="pdfUploadPrompt" class="flex flex-col items-center">
+                                <i class="fa-solid fa-file-pdf text-slate-300 dark:text-slate-500 group-hover:text-red-500 text-3xl mb-2 transition-colors"></i>
+                                <p class="text-sm font-semibold text-blibliBlue">Klik atau seret file PDF di sini</p>
+                                <p class="text-[10px] text-slate-400 dark:text-slate-400 mt-0.5">PDF, DOCX, XLSX (Maks. 700KB)</p>
+                            </div>
+                            <div id="pdfPreviewContainer" class="hidden flex items-center justify-between bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-600 shadow-sm relative z-20">
+                                <div class="flex items-center gap-3 truncate">
+                                    <div class="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+                                        <i class="fa-solid fa-file-pdf text-red-500 text-lg"></i>
+                                    </div>
+                                    <div class="truncate text-left">
+                                        <p id="pdfFileName" class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate"></p>
+                                        <p id="pdfFileSize" class="text-[10px] text-slate-400 dark:text-slate-400"></p>
+                                    </div>
+                                </div>
+                                <button type="button" id="removePdfBtn" class="text-slate-400 hover:text-red-500 p-2 transition-colors cursor-pointer bg-slate-50 dark:bg-slate-700 hover:bg-red-50 dark:hover:bg-red-900/50 rounded-lg relative z-30" title="Hapus PDF">
+                                    <i class="fa-solid fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upload Image / Banner -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Unggah Gambar / Banner Promo (Opsional)</label>
+                        <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl p-5 text-center hover:border-blibliBlue dark:hover:border-blibliBlue hover:bg-blue-50 dark:hover:bg-slate-700/50 transition-colors bg-white dark:bg-slate-700 relative cursor-pointer group">
+                            <input type="file" id="docImageInput" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10">
+                            <div id="uploadPrompt" class="flex flex-col items-center">
+                                <i class="fa-solid fa-image text-slate-300 dark:text-slate-500 group-hover:text-blibliBlue text-3xl mb-2 transition-colors"></i>
+                                <p class="text-sm font-semibold text-blibliBlue">Klik atau seret gambar ke sini</p>
+                                <p class="text-[10px] text-slate-400 dark:text-slate-400 mt-0.5">PNG, JPG, WEBP (Maks. 700KB)</p>
+                            </div>
+                            <div id="imagePreviewContainer" class="hidden relative rounded-lg overflow-hidden max-h-40 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-600 flex items-center justify-center z-20">
+                                <img id="imagePreview" src="" alt="Preview" class="max-h-40 object-contain rounded-lg">
+                                <button type="button" id="removeImageBtn" class="absolute top-2 right-2 bg-white/90 dark:bg-slate-800/90 hover:bg-red-600 dark:hover:bg-red-600 hover:text-white text-slate-700 dark:text-slate-200 w-8 h-8 rounded-full flex items-center justify-center transition-colors shadow-sm cursor-pointer z-30" title="Hapus Gambar">
+                                    <i class="fa-solid fa-xmark text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Deskripsi / Detail Dokumen <span class="text-red-500">*</span></label>
+                        <textarea id="docDescription" required rows="3" placeholder="Tuliskan detail, syarat ketentuan, atau ringkasan dokumen di sini..." class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blibliBlue focus:border-blibliBlue transition-all"></textarea>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex justify-end gap-3 flex-shrink-0">
+                <button type="button" id="cancelModalBtn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="submitAndAddAnotherBtn" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 dark:bg-slate-900 hover:bg-slate-900 dark:hover:bg-black text-white border border-transparent dark:border-slate-700 transition-colors shadow-sm cursor-pointer">
+                    Simpan & Tambah Lagi
+                </button>
+                <button type="button" id="submitBtn" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blibliBlue hover:bg-[#007cc7] text-white transition-colors flex items-center gap-2 shadow-sm cursor-pointer">
+                    <i id="submitIcon" class="fa-solid fa-paper-plane"></i>
+                    <span id="submitBtnText">Submit Dokumen</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdfViewerModal" class="fixed inset-0 bg-slate-900/80 dark:bg-slate-900/90 z-50 hidden flex flex-col items-center justify-center p-3 backdrop-blur-xs opacity-0 transition-opacity duration-300">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl h-[88vh] flex flex-col overflow-hidden border border-transparent dark:border-slate-700">
+            <div class="flex justify-between items-center px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+                <div class="flex items-center gap-2.5 text-slate-800 dark:text-white font-bold truncate">
+                    <i class="fa-solid fa-file-pdf text-red-500 text-xl"></i>
+                    <span id="pdfViewerTitle" class="truncate text-sm sm:text-base">Pratinjau Dokumen PDF</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="pdfViewerDownloadBtn" href="#" download target="_blank" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 shadow-xs">
+                        <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Unduh PDF</span>
+                    </a>
+                    <button id="closePdfViewerBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex-grow bg-slate-100 dark:bg-slate-900 p-2 relative">
+                <iframe id="pdfFrame" class="w-full h-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white" src="about:blank"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <div id="imageViewerModal" class="fixed inset-0 bg-slate-900/95 z-50 hidden flex flex-col items-center justify-center p-3 backdrop-blur-sm opacity-0 transition-opacity duration-300">
+        <div class="w-full max-w-5xl h-full flex flex-col relative justify-center items-center">
+            <button id="closeImageViewerBtn" class="absolute top-4 right-4 bg-white/10 hover:bg-white/20 text-white rounded-full w-10 h-10 flex items-center justify-center transition-colors z-10 border border-white/20 cursor-pointer">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+            <img id="viewerImage" src="" class="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl">
+        </div>
+    </div>
+
+    <div id="deleteConfirmModal" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-900/80 z-[60] hidden flex flex-col items-center justify-center p-3 backdrop-blur-xs opacity-0 transition-opacity duration-300">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-sm p-6 text-center transform scale-95 transition-transform duration-300 border border-transparent dark:border-slate-700" id="deleteModalContent">
+            <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-red-500 mx-auto mb-4 text-3xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Hapus Dokumen?</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-6">Tindakan ini tidak dapat dibatalkan. Dokumen ini akan dihapus secara permanen dari sistem.</p>
+            <div class="flex gap-3 justify-center">
+                <button id="cancelDeleteBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition-colors flex-1 cursor-pointer">
+                    Batal
+                </button>
+                <button id="confirmDeleteBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-red-500 hover:bg-red-600 text-white transition-colors shadow-sm flex-1 cursor-pointer">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Ya, Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-xs sm:text-sm font-medium border border-slate-800 dark:border-slate-700">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toastMessage">Dokumen berhasil disimpan!</span>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'flash-search-app-v1';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        const docsCollection = collection(db, 'artifacts', appId, 'public', 'data', 'documents');
+        let currentUser = null;
+
+        let appData = [];
+        let currentCategory = 'all';
+        let currentSearchTerm = '';
+        let editingId = null;
+        let currentEditImage = null;
+        let currentEditPdf = null;
+        let uploadedImageBase64 = null;
+        let uploadedPdfData = null;
+
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const typoIndicator = document.getElementById('typoIndicator');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const noResultsMsg = document.getElementById('noResultsMsg');
+        const resultCount = document.getElementById('resultCount');
+        const categoryButtons = document.querySelectorAll('.category-btn');
+        
+        const addDocumentModal = document.getElementById('addDocumentModal');
+        const modalContent = document.getElementById('modalContent');
+        const openModalBtn = document.getElementById('openModalBtn');
+        const fabSubmitBtn = document.getElementById('fabSubmitBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelModalBtn = document.getElementById('cancelModalBtn');
+        const addDocumentForm = document.getElementById('addDocumentForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitAndAddAnotherBtn = document.getElementById('submitAndAddAnotherBtn');
+        const submitIcon = document.getElementById('submitIcon');
+        const submitBtnText = document.getElementById('submitBtnText');
+
+        const docImageInput = document.getElementById('docImageInput');
+        const uploadPrompt = document.getElementById('uploadPrompt');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+
+        const docPdfInput = document.getElementById('docPdfInput');
+        const pdfUploadPrompt = document.getElementById('pdfUploadPrompt');
+        const pdfPreviewContainer = document.getElementById('pdfPreviewContainer');
+        const pdfFileName = document.getElementById('pdfFileName');
+        const pdfFileSize = document.getElementById('pdfFileSize');
+        const removePdfBtn = document.getElementById('removePdfBtn');
+
+        const backToTopBtn = document.getElementById('backToTopBtn');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+
+        function updateThemeIcon() {
+            if (document.documentElement.classList.contains('dark')) {
+                themeIcon.className = 'fa-solid fa-sun';
+                themeToggleBtn.classList.add('text-yellow-400');
+                themeToggleBtn.classList.remove('text-white');
+            } else {
+                themeIcon.className = 'fa-solid fa-moon';
+                themeToggleBtn.classList.add('text-white');
+                themeToggleBtn.classList.remove('text-yellow-400');
+            }
+        }
+        
+        updateThemeIcon();
+
+        themeToggleBtn.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            if (document.documentElement.classList.contains('dark')) {
+                localStorage.setItem('theme', 'dark');
+            } else {
+                localStorage.setItem('theme', 'light');
+            }
+            updateThemeIcon();
+        });
+
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                setupDatabaseListener();
+            } catch (error) {
+                console.error("Auth Error:", error);
+                showToast("Koneksi database gagal!");
+            }
+        }
+
+        function setupDatabaseListener() {
+            if (!currentUser) return;
+            
+            // Listener Real-time ke Cloud Database (100% Permanen)
+            onSnapshot(docsCollection, (snapshot) => {
+                let fetchedData = [];
+                snapshot.forEach(document => {
+                    fetchedData.push({ id: document.id, ...document.data() });
+                });
+                
+                // Urutkan berdasarkan waktu terbaru
+                fetchedData.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                appData = fetchedData;
+                
+                // Render ulang hasil pencarian sesuai data dari server
+                handleSearchAndFilter();
+            }, (error) => {
+                console.error("Firestore Listener Error:", error);
+                showToast("Gagal memuat data dari database.");
+            });
+        }
+
+        initAuth(); 
+
+        function getCategoryIcon(cat) {
+            switch(cat) {
+                case 'promo': return '<i class="fa-solid fa-ticket text-blibliRed"></i>';
+                case 'knowledge': return '<i class="fa-solid fa-book-open text-blibliBlue"></i>';
+                case 'sop': return '<i class="fa-solid fa-shield-halved text-indigo-500"></i>';
+                case 'product': return '<i class="fa-solid fa-box text-emerald-500"></i>';
+                default: return '<i class="fa-solid fa-file-lines text-slate-500 dark:text-slate-400"></i>';
+            }
+        }
+
+        function getCategoryName(cat) {
+            switch(cat) {
+                case 'promo': return 'Promo & Diskon';
+                case 'knowledge': return 'Knowledge Base';
+                case 'sop': return 'SOP & Kebijakan';
+                case 'product': return 'Produk Info';
+                default: return 'Umum';
+            }
+        }
+
+        function getStatusBadge(status) {
+            if (!status) return '';
+            let color = 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800';
+            if (status === 'Segera') color = 'bg-blue-50 text-blibliBlue border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
+            if (status === 'Arsip') color = 'bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-700 dark:text-slate-400 dark:border-slate-600';
+            return `<span class="text-[9px] px-2.5 py-1 rounded-md font-bold border ${color} uppercase tracking-wider whitespace-nowrap shadow-sm">${status}</span>`;
+        }
+
+        function handleSearchAndFilter() {
+            const query = searchInput.value.trim();
+            currentSearchTerm = query;
+            let filtered = appData;
+
+            if (currentCategory !== 'all') {
+                filtered = filtered.filter(item => item.category === currentCategory);
+            }
+
+            if (query.length > 0) {
+                clearSearchBtn.classList.remove('hidden');
+                const fuse = new Fuse(filtered, {
+                    keys: [
+                        { name: 'title', weight: 0.6 },
+                        { name: 'description', weight: 0.3 },
+                        { name: 'category', weight: 0.1 },
+                        { name: 'pdfFile.name', weight: 0.3 }
+                    ],
+                    includeScore: true,
+                    threshold: 0.45,
+                    ignoreLocation: true
+                });
+                const results = fuse.search(query);
+                filtered = results.map(r => r.item);
+
+                if (filtered.length > 0) {
+                    typoIndicator.classList.remove('hidden');
+                    typoIndicator.classList.add('flex');
+                } else {
+                    typoIndicator.classList.add('hidden');
+                    typoIndicator.classList.remove('flex');
+                }
+            } else {
+                clearSearchBtn.classList.add('hidden');
+                typoIndicator.classList.add('hidden');
+                typoIndicator.classList.remove('flex');
+            }
+
+            renderResults(filtered);
+        }
+
+        function renderResults(data) {
+            resultsContainer.innerHTML = '';
+            
+            if (data.length === 0) {
+                resultsContainer.classList.add('hidden');
+                noResultsMsg.classList.remove('hidden');
+                noResultsMsg.classList.add('flex');
+                resultCount.textContent = "0";
+                return;
+            }
+
+            resultsContainer.classList.remove('hidden');
+            noResultsMsg.classList.add('hidden');
+            noResultsMsg.classList.remove('flex');
+            resultCount.textContent = data.length;
+
+            data.forEach(item => {
+                const card = document.createElement('div');
+                card.id = `doc-card-${item.id}`;
+                card.className = 'document-card bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 flex flex-col h-full overflow-hidden hover:shadow-xl hover:-translate-y-1 hover:border-blibliBlue dark:hover:border-blibliBlue relative transition-all duration-300 group';
+                
+                const imageHeader = item.image 
+                    ? `<div class="w-[calc(100%+2.5rem)] h-44 overflow-hidden rounded-t-xl -mx-5 -mt-5 mb-4 bg-slate-100 dark:bg-slate-700 relative group/img cursor-pointer border-b border-slate-100 dark:border-slate-700" onclick="window.openImageViewer('${item.image}')">
+                        <img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover group-hover/img:scale-110 transition-transform duration-500" onerror="this.parentElement.style.display='none'">
+                        <div class="absolute inset-0 bg-black/0 group-hover/img:bg-black/20 transition-colors flex items-center justify-center">
+                            <i class="fa-solid fa-expand text-white text-3xl opacity-0 group-hover/img:opacity-100 transition-opacity drop-shadow-lg scale-75 group-hover/img:scale-100 duration-300"></i>
+                        </div>
+                       </div>`
+                    : '';
+
+                const pdfSection = item.pdfFile 
+                    ? `<div class="mt-3 mb-4 p-3 bg-slate-50 dark:bg-slate-700/50 hover:bg-blue-50/50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl flex items-center justify-between gap-2 transition-colors group/pdf w-full">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <div class="w-9 h-9 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+                                <i class="fa-solid fa-file-pdf text-red-600 dark:text-red-500 text-lg"></i>
+                            </div>
+                            <div class="truncate">
+                                <p class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate group-hover/pdf:text-blibliBlue dark:group-hover/pdf:text-blue-400 transition-colors" title="${item.pdfFile.name}">${item.pdfFile.name}</p>
+                                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">${item.pdfFile.size || 'PDF'}</p>
+                            </div>
+                        </div>
+                        <button onclick="window.openPdfViewer('${item.title.replace(/'/g, "\\'")}', '${item.pdfFile.url}')" class="px-3 py-1.5 text-xs font-bold text-white bg-blibliBlue hover:bg-[#007cc7] rounded-lg shadow-sm transition-colors flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
+                            <i class="fa-solid fa-book-open-reader"></i> Baca
+                        </button>
+                       </div>`
+                    : '';
+
+                card.innerHTML = `
+                    ${imageHeader}
+                    <div class="flex flex-col flex-grow">
+                        <div class="flex justify-between items-start mb-3 gap-2">
+                            <div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-lg">
+                                ${getCategoryIcon(item.category)}
+                                <span class="truncate">${getCategoryName(item.category)}</span>
+                            </div>
+                            ${getStatusBadge(item.status)}
+                        </div>
+                        
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-2 leading-snug group-hover:text-blibliBlue dark:group-hover:text-blue-400 transition-colors line-clamp-2 min-h-[2.75rem]" title="${item.title}">
+                            ${item.title}
+                        </h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mb-2 line-clamp-3 leading-relaxed min-h-[3.75rem]" title="${item.description}">
+                            ${item.description}
+                        </p>
+                        
+                        <div class="flex-grow"></div>
+                        ${pdfSection}
+                    </div>
+                    
+                    <div class="mt-auto flex gap-2 pt-4 border-t border-slate-100 dark:border-slate-700 w-full">
+                        ${item.url && item.url !== '#' ? `
+                            <a href="${item.url}" target="_blank" class="flex-1 inline-flex items-center justify-center bg-white dark:bg-slate-700 hover:bg-blue-50 dark:hover:bg-slate-600 text-blibliBlue dark:text-blue-400 font-bold py-2.5 px-2 rounded-xl border border-blibliBlue dark:border-blue-500 transition-colors text-[11px] sm:text-xs shadow-sm cursor-pointer" title="Buka Tautan">
+                                <i class="fa-solid fa-link mr-1.5"></i> Tautan
+                            </a>
+                        ` : ''}
+                        <button onclick="window.editDocument('${item.id}')" class="flex-1 inline-flex items-center justify-center bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-600 transition-colors text-[11px] sm:text-xs shadow-sm cursor-pointer" title="Edit Dokumen">
+                            <i class="fa-solid fa-pen-to-square mr-1.5"></i> Edit
+                        </button>
+                        <button onclick="window.openDeleteConfirm('${item.id}')" class="w-10 sm:w-12 flex-shrink-0 inline-flex items-center justify-center bg-white dark:bg-slate-700 hover:bg-red-50 dark:hover:bg-red-900/30 hover:border-red-200 dark:hover:border-red-800 hover:text-red-600 dark:hover:text-red-400 text-slate-400 dark:text-slate-400 font-bold py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 transition-colors text-[11px] sm:text-xs shadow-sm cursor-pointer" title="Hapus Dokumen">
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+                `;
+                resultsContainer.appendChild(card);
+            });
+        }
+
+        searchInput.addEventListener('input', handleSearchAndFilter);
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            handleSearchAndFilter();
+            searchInput.focus();
+        });
+
+        categoryButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                categoryButtons.forEach(b => {
+                    b.classList.remove('bg-blibliBlue', 'text-white', 'border-blibliBlue', 'shadow-md', 'shadow-blibliBlue/30');
+                    b.classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700', 'hover:bg-blue-50', 'dark:hover:bg-slate-700', 'hover:border-blibliBlue', 'dark:hover:border-blibliBlue', 'hover:text-blibliBlue', 'dark:hover:text-blibliBlue', 'shadow-sm');
+                });
+                btn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300', 'border-slate-200', 'dark:border-slate-700', 'hover:bg-blue-50', 'dark:hover:bg-slate-700', 'hover:border-blibliBlue', 'dark:hover:border-blibliBlue', 'hover:text-blibliBlue', 'dark:hover:text-blibliBlue', 'shadow-sm');
+                btn.classList.add('bg-blibliBlue', 'text-white', 'border-blibliBlue', 'shadow-md', 'shadow-blibliBlue/30');
+
+                currentCategory = btn.getAttribute('data-category');
+                handleSearchAndFilter();
+                btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            });
+        });
+
+        const categoryContainerWrapper = document.getElementById('categoryContainer');
+        const scrollCatLeft = document.getElementById('scrollCatLeft');
+        const scrollCatRight = document.getElementById('scrollCatRight');
+
+        if(scrollCatLeft && scrollCatRight && categoryContainerWrapper) {
+            scrollCatLeft.addEventListener('click', () => {
+                categoryContainerWrapper.scrollBy({ left: -200, behavior: 'smooth' });
+            });
+            scrollCatRight.addEventListener('click', () => {
+                categoryContainerWrapper.scrollBy({ left: 200, behavior: 'smooth' });
+            });
+        }
+
+        docImageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 700 * 1024) {
+                    showToast("Gambar terlalu besar! Maksimal 700KB.");
+                    docImageInput.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(uploadEvent) {
+                    uploadedImageBase64 = uploadEvent.target.result;
+                    imagePreview.src = uploadedImageBase64;
+                    uploadPrompt.classList.add('hidden');
+                    imagePreviewContainer.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        removeImageBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetImageUpload();
+        });
+
+        function resetImageUpload() {
+            uploadedImageBase64 = null;
+            currentEditImage = null;
+            docImageInput.value = '';
+            imagePreview.src = '';
+            imagePreviewContainer.classList.add('hidden');
+            uploadPrompt.classList.remove('hidden');
+        }
+
+        docPdfInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 700 * 1024) {
+                    showToast("PDF terlalu besar! Maksimal 700KB.");
+                    docPdfInput.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(uploadEvent) {
+                    uploadedPdfData = {
+                        name: file.name,
+                        size: (file.size / (1024*1024)).toFixed(2) + ' MB',
+                        url: uploadEvent.target.result
+                    };
+                    pdfFileName.textContent = uploadedPdfData.name;
+                    pdfFileSize.textContent = uploadedPdfData.size;
+                    pdfUploadPrompt.classList.add('hidden');
+                    pdfPreviewContainer.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        removePdfBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetPdfUpload();
+        });
+
+        function resetPdfUpload() {
+            uploadedPdfData = null;
+            currentEditPdf = null;
+            docPdfInput.value = '';
+            pdfFileName.textContent = '';
+            pdfFileSize.textContent = '';
+            pdfPreviewContainer.classList.add('hidden');
+            pdfUploadPrompt.classList.remove('hidden');
+        }
+
+        function openModal() {
+            addDocumentModal.classList.remove('hidden');
+            setTimeout(() => {
+                addDocumentModal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            addDocumentModal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                addDocumentModal.classList.add('hidden');
+                addDocumentForm.reset();
+                resetImageUpload();
+                resetPdfUpload();
+                editingId = null;
+                document.querySelector('#addDocumentModal h3 span').textContent = 'Tambah Dokumen Baru';
+                submitBtnText.textContent = 'Submit Dokumen';
+                submitAndAddAnotherBtn.classList.remove('hidden');
+            }, 300);
+        }
+
+        openModalBtn.addEventListener('click', openModal);
+        fabSubmitBtn.addEventListener('click', openModal);
+        closeModalBtn.addEventListener('click', closeModal);
+        cancelModalBtn.addEventListener('click', closeModal);
+        addDocumentModal.addEventListener('click', (e) => {
+            if (e.target === addDocumentModal) closeModal();
+        });
+
+        window.editDocument = function(id) {
+            const docData = appData.find(d => d.id === id);
+            if (!docData) return;
+            
+            editingId = id;
+            document.getElementById('docTitle').value = docData.title;
+            document.getElementById('docCategory').value = docData.category;
+            document.getElementById('docStatus').value = docData.status || 'Aktif';
+            document.getElementById('docUrl').value = docData.url !== '#' ? docData.url : '';
+            document.getElementById('docDescription').value = docData.description;
+            
+            document.querySelector('#addDocumentModal h3 span').textContent = 'Edit Dokumen';
+            submitBtnText.textContent = 'Simpan Perubahan';
+            submitAndAddAnotherBtn.classList.add('hidden');
+            
+            currentEditImage = docData.image;
+            if (docData.image) {
+                imagePreview.src = docData.image;
+                uploadPrompt.classList.add('hidden');
+                imagePreviewContainer.classList.remove('hidden');
+            } else {
+                resetImageUpload();
+            }
+            
+            currentEditPdf = docData.pdfFile;
+            if (docData.pdfFile) {
+                pdfFileName.textContent = docData.pdfFile.name;
+                pdfFileSize.textContent = docData.pdfFile.size || 'PDF';
+                pdfUploadPrompt.classList.add('hidden');
+                pdfPreviewContainer.classList.remove('hidden');
+            } else {
+                resetPdfUpload();
+            }
+            
+            openModal();
+        }
+
+        const pdfViewerModal = document.getElementById('pdfViewerModal');
+        const pdfViewerTitle = document.getElementById('pdfViewerTitle');
+        const pdfFrame = document.getElementById('pdfFrame');
+        const pdfViewerDownloadBtn = document.getElementById('pdfViewerDownloadBtn');
+        const closePdfViewerBtn = document.getElementById('closePdfViewerBtn');
+
+        window.openPdfViewer = function(title, url) {
+            pdfViewerTitle.textContent = title;
+            pdfFrame.src = url;
+            pdfViewerDownloadBtn.href = url;
+            pdfViewerModal.classList.remove('hidden');
+            setTimeout(() => pdfViewerModal.classList.remove('opacity-0'), 10);
+        }
+
+        closePdfViewerBtn.addEventListener('click', () => {
+            pdfViewerModal.classList.add('opacity-0');
+            setTimeout(() => {
+                pdfViewerModal.classList.add('hidden');
+                pdfFrame.src = "about:blank";
+            }, 300);
+        });
+
+        const imageViewerModal = document.getElementById('imageViewerModal');
+        const viewerImage = document.getElementById('viewerImage');
+        const closeImageViewerBtn = document.getElementById('closeImageViewerBtn');
+
+        window.openImageViewer = function(url) {
+            viewerImage.src = url;
+            imageViewerModal.classList.remove('hidden');
+            setTimeout(() => imageViewerModal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeImageViewer() {
+            imageViewerModal.classList.add('opacity-0');
+            setTimeout(() => {
+                imageViewerModal.classList.add('hidden');
+                viewerImage.src = "";
+            }, 300);
+        }
+
+        closeImageViewerBtn.addEventListener('click', closeImageViewer);
+        imageViewerModal.addEventListener('click', (e) => {
+            if (e.target === imageViewerModal) closeImageViewer();
+        });
+
+        let documentToDeleteId = null;
+        const deleteConfirmModal = document.getElementById('deleteConfirmModal');
+        const deleteModalContent = document.getElementById('deleteModalContent');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+        window.openDeleteConfirm = function(id) {
+            documentToDeleteId = id;
+            deleteConfirmModal.classList.remove('hidden');
+            setTimeout(() => {
+                deleteConfirmModal.classList.remove('opacity-0');
+                deleteModalContent.classList.remove('scale-95');
+                deleteModalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeDeleteConfirm() {
+            deleteConfirmModal.classList.add('opacity-0');
+            deleteModalContent.classList.remove('scale-100');
+            deleteModalContent.classList.add('scale-95');
+            setTimeout(() => {
+                deleteConfirmModal.classList.add('hidden');
+                documentToDeleteId = null;
+            }, 300);
+        }
+
+        cancelDeleteBtn.addEventListener('click', closeDeleteConfirm);
+        
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (documentToDeleteId !== null && currentUser) {
+                const idToDelete = documentToDeleteId;
+                closeDeleteConfirm();
+                
+                try {
+                    const docRef = doc(docsCollection, idToDelete);
+                    await deleteDoc(docRef);
+                    showToast('Dokumen berhasil dihapus secara permanen.');
+                } catch (error) {
+                    console.error("Error Delete:", error);
+                    showToast("Gagal menghapus dokumen dari server.");
+                }
+            }
+        });
+
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        submitBtn.addEventListener('click', () => processFormSubmission(false));
+        submitAndAddAnotherBtn.addEventListener('click', () => processFormSubmission(true));
+
+        async function processFormSubmission(isAddAnother) {
+            if (!addDocumentForm.checkValidity()) {
+                addDocumentForm.reportValidity();
+                return;
+            }
+            if (!currentUser) {
+                showToast("Menunggu koneksi Database...");
+                return;
+            }
+
+            const title = document.getElementById('docTitle').value;
+            const category = document.getElementById('docCategory').value;
+            const status = document.getElementById('docStatus').value;
+            const url = document.getElementById('docUrl').value || '#';
+            const description = document.getElementById('docDescription').value;
+
+            let finalImage = uploadedImageBase64 !== null ? uploadedImageBase64 : currentEditImage;
+            let finalPdf = uploadedPdfData !== null ? uploadedPdfData : currentEditPdf;
+
+            submitBtn.disabled = true;
+            submitIcon.className = "fa-solid fa-spinner fa-spin";
+
+            try {
+                if (editingId) {
+                    const docRef = doc(docsCollection, editingId);
+                    await updateDoc(docRef, {
+                        title, category, status, url, description,
+                        image: finalImage,
+                        pdfFile: finalPdf
+                    });
+
+                    closeModal();
+                    showToast(`Dokumen "${title}" berhasil diperbarui!`);
+                    
+                    setTimeout(() => {
+                        const card = document.getElementById(`doc-card-${editingId}`);
+                        if (card) {
+                            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            card.classList.add('new-card-highlight');
+                            setTimeout(() => card.classList.remove('new-card-highlight'), 2600);
+                        }
+                    }, 500);
+
+                } else {
+                    const newId = Date.now().toString();
+                    const docRef = doc(docsCollection, newId);
+                    await setDoc(docRef, {
+                        id: newId,
+                        title,
+                        category,
+                        description,
+                        url,
+                        status,
+                        image: finalImage,
+                        pdfFile: finalPdf,
+                        timestamp: Date.now()
+                    });
+
+                    if (isAddAnother) {
+                        addDocumentForm.reset();
+                        resetImageUpload();
+                        resetPdfUpload();
+                        showToast(`Dokumen "${title}" tersimpan permanen! Tambah berikutnya.`);
+                    } else {
+                        closeModal();
+                        showToast(`Dokumen "${title}" tersimpan permanen!`);
+                        
+                        setTimeout(() => {
+                            const card = document.getElementById(`doc-card-${newId}`);
+                            if (card) {
+                                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                card.classList.add('new-card-highlight');
+                                setTimeout(() => card.classList.remove('new-card-highlight'), 2600);
+                            }
+                        }, 500);
+                    }
+                }
+            } catch (error) {
+                console.error("Save Error:", error);
+                showToast("Gagal menyimpan dokumen. Periksa koneksi/ukuran file.");
+            } finally {
+                submitBtn.disabled = false;
+                submitIcon.className = "fa-solid fa-paper-plane";
+            }
+        }
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                backToTopBtn.classList.remove('hidden');
+            } else {
+                backToTopBtn.classList.add('hidden');
+            }
+        });
+
+        backToTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    </script>
+</body>
+</html>
